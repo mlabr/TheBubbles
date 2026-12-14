@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TheBubbles.Views.MainWindow"
+        Title="The Bubbles TD"
+        CanResize="False"
+        Background="#141922"
+        WindowStartupLocation="CenterScreen">
+    <Grid ColumnDefinitions="*,92">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <LayoutTransformControl x:Name="GameHost" HorizontalAlignment="Left" VerticalAlignment="Top" />
+        </ScrollViewer>
+        <Border Grid.Column="1" Background="#263244" Padding="9,20">
+            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+                <TextBlock Text="Zoom" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                <Slider x:Name="ZoomSlider"
+                        Grid.Row="1"
+                        Orientation="Vertical"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Stretch"
+                        IsSnapToTickEnabled="True"
+                        TickFrequency="1"
+                        SmallChange="1"
+                        LargeChange="10"
+                        AutomationProperties.Name="Zoom" />
+                <TextBlock x:Name="ZoomValue" Grid.Row="2" HorizontalAlignment="Center" FontSize="17" />
+                <TextBlock x:Name="ZoomSaveError" Grid.Row="3" Text="Zoom not saved"
+                           TextWrapping="Wrap" TextAlignment="Center" IsVisible="False"
+                           Foreground="#FFB2B2" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

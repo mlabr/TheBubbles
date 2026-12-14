@@ -1,0 +1,16 @@
+{
+  "ip": "127.0.0.1",
+  "port": 45101,
+  "roundTimeSeconds": 30,
+  "bubbleCount": 10,
+  "reloadPenaltySeconds": 7,
+  "playfieldWidth": 640,
+  "playfieldHeight": 480,
+  "bubbleSpeedMin": 1,
+  "bubbleSpeedMax": 5,
+  "hipEnabled": true,
+  "hipLatencyMs": 0,
+  "soundEnabled": true,
+  "hitFile": "hit.mp3",
+  "zoomPercent": 100
+}
