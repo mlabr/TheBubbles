@@ -12,5 +12,7 @@
   "hipLatencyMs": 0,
   "soundEnabled": true,
   "hitFile": "hit.mp3",
+  "reloadFile": "reload2.mp3",
+  "missedFile": "missed.mp3",
   "zoomPercent": 100
 }

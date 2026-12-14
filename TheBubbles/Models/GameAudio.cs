@@ -16,8 +16,8 @@ internal sealed class GameAudio : IDisposable
             return;
 
         Open("bubbles_hit", settings.HitFile);
-        Open("bubbles_miss", "missed.mp3");
-        Open("bubbles_reload", "reload2.mp3");
+        Open("bubbles_miss", settings.MissedFile);
+        Open("bubbles_reload", settings.ReloadFile);
     }
 
     private static void Open(string alias, string fileName)

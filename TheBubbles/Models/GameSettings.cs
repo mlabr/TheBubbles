@@ -1,9 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace TheBubbles.Models;
 
@@ -17,37 +18,77 @@ internal sealed record GameSettings(
     public const int MaxZoomPercent = 200;
     public const int MaxHipLatencyMs = 1000;
 
+    private const string DefaultReloadFile = "reload2.mp3";
+    private const string DefaultMissedFile = "missed.mp3";
+    public string ReloadFile { get; init; } = DefaultReloadFile;
+    public string MissedFile { get; init; } = DefaultMissedFile;
+
     private static readonly string SettingsPath = Path.Combine(AppContext.BaseDirectory, "settings.json");
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
-    };
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public static GameSettings Load()
     {
-        FileSettings file = LoadJson();
-        int hipLatencyMs = (int)Math.Clamp(file.HipLatencyMs ?? 0, 0, MaxHipLatencyMs);
-        if (file.HipLatencyMs > MaxHipLatencyMs)
-            TrySaveInt("hipLatencyMs", hipLatencyMs);
+        Dictionary<string, JsonElement> values;
+        try
+        {
+            values = ReadSettings();
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning("Could not read {0}: {1}", SettingsPath, error.Message);
+            values = [];
+        }
 
-        int minSpeed = file.BubbleSpeedMin is >= 0 and <= 100 ? file.BubbleSpeedMin.Value : 1;
+        string? ReadString(string key)
+        {
+            JsonElement value = values.GetValueOrDefault(key);
+            string? text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        }
+
+        long ReadInteger(string key, long fallback)
+        {
+            JsonElement value = values.GetValueOrDefault(key);
+            if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long number))
+                return number;
+
+            return long.TryParse(ReadString(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out number)
+                ? number : fallback;
+        }
+
+        int ReadInRange(string key, int fallback, int min, int max = int.MaxValue)
+        {
+            long number = ReadInteger(key, fallback);
+            return number >= min && number <= max ? (int)number : fallback;
+        }
+
+        bool ReadBool(string key, bool fallback) =>
+            bool.TryParse(values.GetValueOrDefault(key).ToString(), out bool value) ? value : fallback;
+
+        long latency = ReadInteger("hipLatencyMs", 0);
+        if (latency > MaxHipLatencyMs)
+            TrySaveInt("hipLatencyMs", MaxHipLatencyMs);
+
+        int minSpeed = ReadInRange("bubbleSpeedMin", 1, 0, 100);
         return new GameSettings(
-            file.PlayfieldWidth is >= 300 and <= 7680 ? file.PlayfieldWidth.Value : 640,
-            file.PlayfieldHeight is >= 100 and <= 4320 ? file.PlayfieldHeight.Value : 480,
-            file.BubbleCount is >= 1 and <= 20 ? file.BubbleCount.Value : 10,
-            minSpeed,
-            file.BubbleSpeedMax is int maxSpeed && maxSpeed >= minSpeed && maxSpeed <= 100
-                ? maxSpeed : Math.Max(5, minSpeed),
-            file.HipEnabled ?? true,
-            IPAddress.TryParse(file.Ip, out IPAddress? address) ? address : IPAddress.Loopback,
-            file.Port is >= 1 and <= 65535 ? file.Port.Value : 45101,
-            file.SoundEnabled ?? true,
-            string.IsNullOrWhiteSpace(file.HitFile) ? "hit.mp3" : file.HitFile,
-            file.RoundTimeSeconds is > 0 ? file.RoundTimeSeconds.Value : 30,
-            file.ReloadPenaltySeconds is >= 0 ? file.ReloadPenaltySeconds.Value : 7,
-            Math.Clamp(file.ZoomPercent ?? MinZoomPercent, MinZoomPercent, MaxZoomPercent),
-            hipLatencyMs);
+            Width: ReadInRange("playfieldWidth", 640, 300, 7680),
+            Height: ReadInRange("playfieldHeight", 480, 100, 4320),
+            BubbleCount: ReadInRange("bubbleCount", 10, 1, 20),
+            SpeedMin: minSpeed,
+            SpeedMax: ReadInRange("bubbleSpeedMax", Math.Max(5, minSpeed), minSpeed, 100),
+            HipEnabled: ReadBool("hipEnabled", true),
+            Address: IPAddress.TryParse(ReadString("ip"), out IPAddress? address) ? address : IPAddress.Loopback,
+            Port: ReadInRange("port", 45101, 1, 65535),
+            SoundEnabled: ReadBool("soundEnabled", true),
+            HitFile: ReadString("hitFile") ?? "hit.mp3",
+            RoundTimeSeconds: ReadInRange("roundTimeSeconds", 30, 1),
+            ReloadPenaltySeconds: ReadInRange("reloadPenaltySeconds", 7, 0),
+            ZoomPercent: (int)Math.Clamp(ReadInteger("zoomPercent", MinZoomPercent), MinZoomPercent, MaxZoomPercent),
+            HipLatencyMs: (int)Math.Clamp(latency, 0, MaxHipLatencyMs))
+        {
+            ReloadFile = ReadString("reloadFile") ?? DefaultReloadFile,
+            MissedFile = ReadString("missedFile") ?? DefaultMissedFile
+        };
     }
 
     public static bool TrySaveZoom(int percent) =>
@@ -58,9 +99,9 @@ internal sealed record GameSettings(
         string temporaryPath = $"{SettingsPath}.{Guid.NewGuid():N}.tmp";
         try
         {
-            JsonObject settings = ReadSettingsForUpdate();
-            settings[key] = value;
-            File.WriteAllText(temporaryPath, settings.ToJsonString(JsonOptions) + Environment.NewLine);
+            var settings = ReadSettings();
+            settings[key] = JsonSerializer.SerializeToElement(value);
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, JsonOptions) + Environment.NewLine);
             File.Move(temporaryPath, SettingsPath, overwrite: true);
             return true;
         }
@@ -80,47 +121,17 @@ internal sealed record GameSettings(
         }
     }
 
-    private static JsonObject ReadSettingsForUpdate()
+    private static Dictionary<string, JsonElement> ReadSettings()
     {
         try
         {
-            return JsonNode.Parse(File.ReadAllText(SettingsPath)) as JsonObject
+            // Both reading and updating use the last occurrence of a duplicate key.
+            return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(File.ReadAllText(SettingsPath))
                 ?? throw new JsonException("Expected a JSON object.");
         }
         catch (FileNotFoundException)
         {
-            return new JsonObject();
+            return [];
         }
     }
-
-    private static FileSettings LoadJson()
-    {
-        try
-        {
-            return File.Exists(SettingsPath)
-                ? JsonSerializer.Deserialize<FileSettings>(File.ReadAllText(SettingsPath), JsonOptions) ?? new FileSettings()
-                : new FileSettings();
-        }
-        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
-        {
-            Trace.TraceWarning("Could not read {0}: {1}", SettingsPath, error.Message);
-            return new FileSettings();
-        }
-    }
-
-    private sealed record FileSettings(
-        string? Ip = null,
-        int? Port = null,
-        int? RoundTimeSeconds = null,
-        int? BubbleCount = null,
-        int? ReloadPenaltySeconds = null,
-        int? PlayfieldWidth = null,
-        int? PlayfieldHeight = null,
-        int? BubbleSpeedMin = null,
-        int? BubbleSpeedMax = null,
-        bool? HipEnabled = null,
-        bool? SoundEnabled = null,
-        string? HitFile = null,
-        int? ZoomPercent = null,
-        long? HipLatencyMs = null);
 }
