@@ -95,7 +95,19 @@ public sealed partial class MainWindow : Window, IDisposable
         else if (e.Key == Key.S)
             _controller.ShowStart();
         else
-            return;
+        {
+            int direction = (e.Key, e.KeySymbol) switch
+            {
+                (_, "+") or (Key.Add, _) or (Key.OemPlus, null or "") => 1,
+                (_, "-") or (Key.Subtract, _) or (Key.OemMinus, null or "") => -1,
+                _ => 0
+            };
+            if (direction == 0)
+                return;
+
+            ZoomSlider.Value = Math.Clamp(ZoomSlider.Value + direction * ZoomSlider.SmallChange,
+                ZoomSlider.Minimum, ZoomSlider.Maximum);
+        }
 
         e.Handled = true;
     }
