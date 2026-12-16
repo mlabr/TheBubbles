@@ -5,11 +5,11 @@
         CanResize="False"
         Background="#141922"
         WindowStartupLocation="CenterScreen">
-    <Grid ColumnDefinitions="*,92">
+    <Grid ColumnDefinitions="*,Auto">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <LayoutTransformControl x:Name="GameHost" HorizontalAlignment="Left" VerticalAlignment="Top" />
         </ScrollViewer>
-        <Border Grid.Column="1" Background="#263244" Padding="9,20">
+        <Border x:Name="ZoomPanel" Grid.Column="1" Width="92" Background="#263244" Padding="9,20">
             <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
                 <TextBlock Text="Zoom" HorizontalAlignment="Center" FontWeight="SemiBold" />
                 <Slider x:Name="ZoomSlider"

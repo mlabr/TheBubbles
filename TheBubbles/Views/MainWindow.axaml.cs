@@ -10,11 +10,11 @@ namespace TheBubbles.Views;
 
 public sealed partial class MainWindow : Window, IDisposable
 {
-    private const double ZoomPanelWidth = 92;
     private readonly GameController _controller;
     private readonly GameSurface _surface;
     private readonly DispatcherTimer _saveZoomTimer;
     private int _savedZoom;
+    private bool _zoomTogglePressed;
     private bool _disposed;
 
     public MainWindow()
@@ -39,13 +39,14 @@ public sealed partial class MainWindow : Window, IDisposable
             _saveZoomTimer.Start();
         };
 
-        Width = _surface.Width + ZoomPanelWidth;
+        Width = _surface.Width + ZoomPanel.Width;
         Height = _surface.Height;
         Opened += async (_, _) =>
         {
             ApplyZoom();
             await _controller.RunAsync();
         };
+        Deactivated += (_, _) => _zoomTogglePressed = false;
         Closed += (_, _) => Dispose();
     }
 
@@ -58,7 +59,7 @@ public sealed partial class MainWindow : Window, IDisposable
         GameHost.LayoutTransform = new ScaleTransform(scale, scale);
         ZoomValue.Text = $"{percent} %";
 
-        double width = _surface.Width * scale + ZoomPanelWidth;
+        double width = _surface.Width * scale + (ZoomPanel.IsVisible ? ZoomPanel.Width : 0);
         double height = _surface.Height * scale;
         if ((Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
         {
@@ -94,6 +95,15 @@ public sealed partial class MainWindow : Window, IDisposable
             _controller.StartRound();
         else if (e.Key == Key.S)
             _controller.ShowStart();
+        else if (e.Key == Key.Z)
+        {
+            if (!_zoomTogglePressed)
+            {
+                _zoomTogglePressed = true;
+                ZoomPanel.IsVisible = !ZoomPanel.IsVisible;
+                ApplyZoom();
+            }
+        }
         else
         {
             int direction = (e.Key, e.KeySymbol) switch
@@ -110,6 +120,13 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         e.Handled = true;
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.Key == Key.Z)
+            _zoomTogglePressed = false;
     }
 
     public void Dispose()
