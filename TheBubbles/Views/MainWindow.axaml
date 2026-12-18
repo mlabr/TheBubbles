@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="TheBubbles.Views.MainWindow"
         Title="The Bubbles TD"
+        Icon="avares://TheBubbles/data/TheBubblesIco.png"
         CanResize="False"
         Background="#141922"
         WindowStartupLocation="CenterScreen">
