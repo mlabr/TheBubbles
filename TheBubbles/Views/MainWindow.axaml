@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="TheBubbles.Views.MainWindow"
-        Title="The Bubbles TD"
+        Title="The Bubbles 1.0"
         Icon="avares://TheBubbles/data/TheBubblesIco.png"
         CanResize="False"
         Background="#141922"
