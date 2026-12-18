@@ -10,7 +10,7 @@
             <LayoutTransformControl x:Name="GameHost" HorizontalAlignment="Left" VerticalAlignment="Top" />
         </ScrollViewer>
         <Border x:Name="ZoomPanel" Grid.Column="1" Width="92" Background="#263244" Padding="9,20">
-            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+            <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" RowSpacing="12">
                 <TextBlock Text="Zoom" HorizontalAlignment="Center" FontWeight="SemiBold" />
                 <Slider x:Name="ZoomSlider"
                         Grid.Row="1"
@@ -26,6 +26,8 @@
                 <TextBlock x:Name="ZoomSaveError" Grid.Row="3" Text="Zoom not saved"
                            TextWrapping="Wrap" TextAlignment="Center" IsVisible="False"
                            Foreground="#FFB2B2" />
+                <TextBlock Grid.Row="4" Text="Z to hide" HorizontalAlignment="Center"
+                           FontSize="12" Foreground="#BECADB" />
             </Grid>
         </Border>
     </Grid>
